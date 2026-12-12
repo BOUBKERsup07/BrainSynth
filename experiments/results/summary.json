@@ -1,0 +1,159 @@
+{
+  "available": true,
+  "split": "test",
+  "n_slices": 2703,
+  "note": "Moyennes par sujet, métriques dans le masque de la tête, images dans [0, 1].",
+  "models": [
+    {
+      "model": "unet",
+      "label": "U-Net (L1)",
+      "checkpoint": "unet",
+      "epoch": 34,
+      "psnr": 20.9877,
+      "ssim": 0.7911,
+      "mae": 0.0628,
+      "psnr_std": 1.4756,
+      "ssim_std": 0.0636,
+      "mae_std": 0.0121,
+      "n_subjects": 87
+    },
+    {
+      "model": "pix2pix",
+      "label": "Pix2Pix v2 (L1 + GAN)",
+      "checkpoint": "pix2pix_v2",
+      "epoch": 35,
+      "psnr": 20.4519,
+      "ssim": 0.7745,
+      "mae": 0.066,
+      "psnr_std": 1.2819,
+      "ssim_std": 0.06,
+      "mae_std": 0.011,
+      "n_subjects": 87
+    },
+    {
+      "model": "pix2pix_gan_only",
+      "label": "GAN seul (sans L1)",
+      "checkpoint": "pix2pix_gan_only",
+      "epoch": 36,
+      "psnr": 16.0567,
+      "ssim": 0.5929,
+      "mae": 0.1111,
+      "psnr_std": 1.1599,
+      "ssim_std": 0.0934,
+      "mae_std": 0.0179,
+      "n_subjects": 87
+    },
+    {
+      "model": "cyclegan",
+      "label": "CycleGAN (non apparié)",
+      "checkpoint": "cyclegan",
+      "epoch": 16,
+      "psnr": 13.5495,
+      "ssim": 0.3226,
+      "mae": 0.1472,
+      "psnr_std": 0.8466,
+      "ssim_std": 0.0601,
+      "mae_std": 0.0151,
+      "n_subjects": 87
+    }
+  ],
+  "tests": [
+    {
+      "a": "unet",
+      "b": "pix2pix",
+      "metric": "psnr",
+      "median_diff": 0.6232874999999964,
+      "a_better": 81,
+      "p_bonf": 1.444449925898777e-13
+    },
+    {
+      "a": "unet",
+      "b": "pix2pix",
+      "metric": "ssim",
+      "median_diff": 0.018066451612903434,
+      "a_better": 82,
+      "p_bonf": 7.925518588108431e-14
+    },
+    {
+      "a": "unet",
+      "b": "pix2pix",
+      "metric": "mae",
+      "median_diff": -0.0038206896551724046,
+      "a_better": 74,
+      "p_bonf": 7.522701452441969e-11
+    },
+    {
+      "a": "pix2pix",
+      "b": "pix2pix_gan_only",
+      "metric": "psnr",
+      "median_diff": 4.442545161290333,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "pix2pix",
+      "b": "pix2pix_gan_only",
+      "metric": "ssim",
+      "median_diff": 0.16662387096774156,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "pix2pix",
+      "b": "pix2pix_gan_only",
+      "metric": "mae",
+      "median_diff": -0.04256032258064517,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "pix2pix",
+      "b": "cyclegan",
+      "metric": "psnr",
+      "median_diff": 7.083825806451614,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "pix2pix",
+      "b": "cyclegan",
+      "metric": "ssim",
+      "median_diff": 0.45433774193548376,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "pix2pix",
+      "b": "cyclegan",
+      "metric": "mae",
+      "median_diff": -0.0812925806451613,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "unet",
+      "b": "cyclegan",
+      "metric": "psnr",
+      "median_diff": 7.618396774193544,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "unet",
+      "b": "cyclegan",
+      "metric": "ssim",
+      "median_diff": 0.47157290322580664,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    },
+    {
+      "a": "unet",
+      "b": "cyclegan",
+      "metric": "mae",
+      "median_diff": -0.08412483870967745,
+      "a_better": 87,
+      "p_bonf": 6.552217697935451e-15
+    }
+  ],
+  "cyclegan_shift_px": -3
+}
