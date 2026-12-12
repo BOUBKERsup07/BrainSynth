@@ -1,0 +1,30 @@
+# Ablation Pix2Pix : GAN seul (lambda_l1 = 0), sinon identique à configs/pix2pix_v2.yaml (L1 + GAN).
+# L1 seule = configs/unet.yaml. 50 époques (au lieu de 100) pour économiser le quota GPU : ~2 h sur T4.
+# python -m src.training.train_paired --config configs/pix2pix_gan_only.yaml
+name: pix2pix_gan_only
+seed: 42
+data:
+  processed_dir: data/processed
+  image_size: 256
+  batch_size: 8
+  num_workers: 2
+  flip: true
+model:
+  type: pix2pix
+  generator: unet256
+  discriminator: patchgan70
+  base_filters: 64
+  dropout: 0.5
+train:
+  epochs: 50
+  decay_epoch: 25
+  lr: 2.0e-4
+  betas: [0.5, 0.999]
+  lambda_l1: 0.0        # ablation : GAN seul (aucune perte L1)
+  gan_mode: lsgan
+  lr_d_factor: 0.5
+  real_label: 0.9
+  amp: true
+val:
+  max_slices: 600
+output_dir: experiments/results/pix2pix_gan_only

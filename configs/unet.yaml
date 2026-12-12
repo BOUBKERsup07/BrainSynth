@@ -1,0 +1,26 @@
+# Baseline U-Net T1 -> T2 (perte L1 uniquement, sans discriminateur)
+# python -m src.training.train_paired --config configs/unet.yaml
+name: unet
+seed: 42
+data:
+  processed_dir: data/processed
+  image_size: 256
+  batch_size: 8
+  num_workers: 2
+  flip: true             # symétrie gauche-droite (identique sur T1 et T2)
+model:
+  type: unet
+  in_channels: 1
+  out_channels: 1
+  base_filters: 64
+  dropout: 0.0
+train:
+  epochs: 100
+  decay_epoch: 50        # lr constant puis décroissance linéaire jusqu'à 0
+  lr: 2.0e-4
+  betas: [0.5, 0.999]
+  loss: l1
+  amp: true              # précision mixte sur GPU
+val:
+  max_slices: 600        # coupes de validation évaluées à chaque époque (réparties sur tous les sujets)
+output_dir: experiments/results/unet

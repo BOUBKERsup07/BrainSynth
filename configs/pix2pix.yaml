@@ -1,0 +1,27 @@
+# Pix2Pix (Isola et al., 2017) T1 -> T2
+# python -m src.training.train_paired --config configs/pix2pix.yaml
+name: pix2pix
+seed: 42
+data:
+  processed_dir: data/processed
+  image_size: 256
+  batch_size: 8
+  num_workers: 2
+  flip: true
+model:
+  type: pix2pix
+  generator: unet256
+  discriminator: patchgan70
+  base_filters: 64
+  dropout: 0.5
+train:
+  epochs: 100
+  decay_epoch: 50
+  lr: 2.0e-4
+  betas: [0.5, 0.999]
+  lambda_l1: 100.0       # ablation : --lambda-l1 0 (GAN seul) ; L1 seule = configs/unet.yaml
+  gan_mode: vanilla      # vanilla | lsgan
+  amp: true
+val:
+  max_slices: 600
+output_dir: experiments/results/pix2pix

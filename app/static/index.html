@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainSynth — Synthèse d'IRM cérébrales T1 → T2 avec les GANs</title>
+<meta name="description" content="Étude comparative U-Net, Pix2Pix et CycleGAN pour la traduction d'IRM cérébrales T1 vers T2 sur le dataset IXI.">
+<link rel="stylesheet" href="/static/css/base.css">
+<style>
+/* ===== NAV ===== */
+.nav{position:absolute;top:0;left:0;right:0;z-index:40;padding-top:1.25rem;color:#fff}
+.nav .container{display:flex;justify-content:space-between;align-items:center}
+.nav-r{display:flex;gap:.5rem;align-items:center;flex:none}
+.nav .logo{min-width:0}
+.nav-cta{gap:0}.nav-cta-long{white-space:pre}
+.burger{width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:var(--background);color:var(--foreground);cursor:pointer;display:grid;place-items:center}
+.burger i,.burger i::after{display:block;width:12px;height:1.5px;background:currentColor;position:relative}
+.burger i::after{content:"";position:absolute;top:4px}
+.overlay{position:fixed;inset:0;z-index:60;background:var(--foreground);color:var(--background);display:flex;flex-direction:column;justify-content:center;padding:0 8vw;clip-path:circle(0 at calc(100% - 3rem) 2.5rem);transition:clip-path .8s var(--ease-appear)}
+.menu-open .overlay{clip-path:circle(150% at calc(100% - 3rem) 2.5rem)}
+.overlay a{font-size:clamp(2.5rem,7vw,6rem);font-weight:500;letter-spacing:-.04em;line-height:1.1;width:fit-content;transition:color .3s,translate .4s var(--ease-appear)}
+.overlay a:hover{color:var(--accent);translate:12px 0}
+.overlay .close{position:absolute;top:1.25rem;right:var(--content-pad)}
+
+/* ===== HERO ===== */
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden;margin-bottom:5rem;background:radial-gradient(ellipse 70% 80% at 72% 45%,#1d2a21,var(--ink-deep) 70%)}
+.hero-scan{position:absolute;right:-4vw;top:50%;width:min(92svh,62vw);translate:0 -50%;will-change:transform}
+.hero-scan canvas{width:100%;height:auto;display:block;border-radius:50%;mask:radial-gradient(circle,#000 58%,#0000 71%);-webkit-mask:radial-gradient(circle,#000 58%,#0000 71%);filter:sepia(.18) hue-rotate(40deg) saturate(.8)}
+.hero-scan::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(var(--scan,0)*100% - 1px),rgb(159 191 125/.75) calc(var(--scan,0)*100%),#0000 calc(var(--scan,0)*100% + 1px));mix-blend-mode:screen;border-radius:50%;mask:radial-gradient(circle,#000 58%,#0000 71%);-webkit-mask:radial-gradient(circle,#000 58%,#0000 71%)}
+.scan-label{position:absolute;top:12%;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255/.55)}
+.scan-label.l{left:10%}.scan-label.r{right:10%}
+.hero-veil{position:absolute;z-index:10;left:0;bottom:0;width:max(180vw,170svh);height:max(90vw,90svh);transform:translate(-50%,50%);background:rgb(0 0 0/.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);-webkit-mask:radial-gradient(circle,#000 25%,#0000 65%);mask:radial-gradient(circle,#000 25%,#0000 65%)}
+.hero-inner{position:relative;z-index:20;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:4rem;color:#fff}
+.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem}
+.hero-copy{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;max-width:62%}
+.live{display:flex;align-items:center;gap:.5rem;font-size:var(--fs-small);text-transform:uppercase}
+.hero h1{font-size:var(--fs-hero);line-height:var(--lh-heading)}
+.hero p{font-size:var(--fs-lead);line-height:var(--lh-snug);color:rgb(255 255 255/.85);max-width:85%}
+.hero .btns{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.75rem}
+.mcard{flex:none;width:30%;padding:1.25rem;display:flex;flex-direction:column;gap:.9rem;color:var(--foreground)}
+.mcard-top{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted-foreground)}
+.mcard-body{min-height:7.5em;transition:opacity .5s,transform .5s var(--ease-appear)}
+.mcard-body.swap{opacity:0;transform:translateY(8px)}
+.mcard-body b{display:block;font-size:1.35rem;font-weight:500;letter-spacing:-.02em;margin-bottom:.35rem}
+.mcard-body p{color:var(--muted-foreground);font-size:.95rem;line-height:1.4}
+.mcard-body .pill{margin-top:.8rem}
+.mcard-dots{display:flex;gap:.35rem}
+.mcard-dots i{width:.4rem;height:.4rem;border-radius:50%;background:var(--border);transition:background .3s,width .3s}
+.mcard-dots i.on{background:var(--foreground);width:1.1rem;border-radius:var(--radius-pill)}
+
+/* ===== QUESTION (about) ===== */
+.about{display:grid;grid-template-columns:2fr 1.1fr;gap:1rem;position:relative}
+.about .card{padding:3.5rem 2.5rem 2.5rem;display:flex;flex-direction:column;gap:1.25rem;justify-content:center;position:relative}
+.q-ico{position:absolute;left:-1rem;top:-1rem;width:4rem;height:4rem;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:1.75rem;font-weight:600}
+.about blockquote{margin:0;font-size:var(--fs-quote);font-weight:500;letter-spacing:-.03em;line-height:1.25}
+.about cite{font-style:normal;font-weight:500;font-size:.95rem}
+.about cite span{margin:0 .5rem;color:var(--muted-foreground)}
+
+/* comparateur T1 / T2 */
+.compare{position:relative;border-radius:var(--radius);overflow:hidden;background:#000;aspect-ratio:1;user-select:none;touch-action:none;cursor:ew-resize}
+.compare canvas{position:absolute;inset:0;width:100%;height:100%}
+.compare .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.compare .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:var(--background)}
+.compare .knob{position:absolute;top:50%;left:var(--x,50%);width:2.75rem;height:2.75rem;translate:-50% -50%;border-radius:50%;background:var(--background);display:grid;place-items:center;font-size:.8rem;font-weight:600;box-shadow:0 4px 20px rgb(0 0 0/.35)}
+.compare .lbl{position:absolute;bottom:1rem;padding:.3rem .7rem;border-radius:var(--radius-pill);font-size:.75rem;background:var(--glass-light);backdrop-filter:blur(12px)}
+.compare .lbl.a{left:1rem}.compare .lbl.b{right:1rem}
+
+/* ===== STACKING CARDS (modèles) ===== */
+.stack{display:flex;flex-direction:column;gap:6vh}
+.scard{position:sticky;top:12.5vh;height:75vh;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;padding:1.5rem;overflow:hidden;transform-origin:50% 0;will-change:transform}
+.scard-txt{display:flex;flex-direction:column;justify-content:space-between;padding:1rem}
+.scard-num{font-size:var(--fs-small);color:var(--muted-foreground);display:flex;justify-content:space-between;align-items:center}
+.scard h3{font-size:var(--fs-card-h);line-height:1.05;margin-bottom:1rem}
+.scard p{font-size:var(--fs-lead);line-height:var(--lh-snug);color:var(--muted-foreground);max-width:90%}
+.scard ul{list-style:none;padding:0;margin:1.25rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem}
+.scard li{font-size:.8rem;padding:.3rem .7rem;border-radius:var(--radius-pill);background:var(--background)}
+.scard-vis{position:relative;border-radius:var(--radius);background:var(--ink-deep);overflow:hidden;display:grid;place-items:center;padding:2rem}
+.flow{display:flex;align-items:center;gap:.75rem;width:100%}
+.flow figure{margin:0;flex:1;display:flex;flex-direction:column;gap:.5rem;color:rgb(255 255 255/.7);font-size:.75rem;text-align:center;text-transform:uppercase;letter-spacing:.08em}
+.flow .arrow{color:var(--accent);font-size:1.25rem;flex:none}
+.flow .netbox{flex:.8;aspect-ratio:1;border-radius:var(--radius-sm);display:grid;place-items:center;text-align:center;color:#fff;font-size:.85rem;background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 0 0 0 1px rgb(255 255 255/.15);padding:.5rem;line-height:1.25}
+.flow .netbox small{display:block;color:rgb(255 255 255/.6);font-size:.7rem;margin-top:.3rem}
+
+/* ===== PIPELINE ===== */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem}
+.step{position:relative;aspect-ratio:3/4.4;border-radius:var(--radius);overflow:hidden;background:var(--ink-deep);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:1.25rem}
+.step canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;transition:opacity .8s,scale 1.2s var(--ease-appear)}
+.step:hover canvas{opacity:.75;scale:1.05}
+.step::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(#0000,rgb(0 0 0/.55));backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#0000,#000 50%);mask:linear-gradient(#0000,#000 50%)}
+.step > *{position:relative;z-index:2}
+.step-n{font-size:.8rem;opacity:.7}
+.step b{display:block;font-size:1.2rem;font-weight:500;letter-spacing:-.02em;margin-bottom:.25rem}
+.step span{font-size:.85rem;opacity:.85;line-height:1.35;display:block}
+
+/* ===== MÉTRIQUES ===== */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.metric{padding:1.5rem;display:flex;flex-direction:column;justify-content:space-between;gap:2.5rem;min-height:16rem}
+.metric-top{display:flex;justify-content:space-between;align-items:flex-start}
+.metric big{font-size:clamp(2.5rem,4vw,3.75rem);font-weight:500;letter-spacing:-.05em;line-height:1}
+.metric p{color:var(--muted-foreground);font-size:.95rem;line-height:1.4}
+.metric .dir{font-size:.8rem;margin-top:.6rem;display:block;color:var(--foreground)}
+.results{margin-top:1rem;padding:2rem}
+.results table{width:100%;border-collapse:collapse;font-size:.95rem}
+.results th{text-align:left;font-weight:500;color:var(--muted-foreground);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;padding:.5rem .75rem}
+.results td{padding:.85rem .75rem;border-top:1px solid var(--border)}
+.results .empty{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.results .empty p{color:var(--muted-foreground);max-width:46rem}
+
+/* ===== ÉTHIQUE ===== */
+.proof{padding:4.5rem 2rem;display:flex;flex-direction:column;align-items:center;gap:1.25rem;text-align:center}
+.proof h2{font-size:clamp(1.5rem,2.4vw,2.25rem);line-height:1.25;max-width:720px}
+.proof p{color:var(--muted-foreground);max-width:560px}
+.thumbs{display:flex}
+.thumbs canvas{width:3rem;height:3rem;border-radius:50%;box-shadow:0 0 0 3px var(--card);margin-left:-.6rem;background:#000}
+.thumbs canvas:first-child{margin-left:0}
+
+/* ===== FAQ ===== */
+.faq{padding:2.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.faq-col{display:grid;gap:1rem}
+.qa{border-radius:var(--radius-sm)}
+.qa button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem .75rem .75rem 1rem;background:none;border:0;cursor:pointer;text-align:left;font-weight:500}
+.plus{width:2rem;height:2rem;flex:none;border-radius:50%;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;transition:rotate .4s var(--ease-appear)}
+.qa.open .plus{rotate:45deg}
+.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease-appear)}
+.qa.open .ans{grid-template-rows:1fr}
+.ans p{overflow:hidden;padding:0 1rem;color:var(--muted-foreground);line-height:var(--lh-snug)}
+.qa.open .ans p{padding-bottom:1rem}
+
+/* ===== CTA ===== */
+.cta{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.cta .card{padding:2.5rem;display:flex;flex-direction:column;gap:1rem;justify-content:center}
+.cta .head{align-items:flex-start;text-align:left;margin-bottom:.5rem}
+.cta .h2,.cta .lead{max-width:100%}
+.cta ol{margin:0;padding:0;list-style:none;display:grid;gap:.6rem;counter-reset:s}
+.cta li{counter-increment:s;display:flex;gap:.85rem;align-items:center;padding:.7rem 1rem;border-radius:var(--radius-pill);background:var(--background)}
+.cta li::before{content:counter(s);width:1.75rem;height:1.75rem;flex:none;border-radius:50%;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:.8rem}
+.cta .vis{border-radius:var(--radius);background:var(--ink-deep);display:grid;grid-template-columns:1fr 1fr;gap:.75rem;padding:1.5rem;align-content:center}
+.cta .vis figure{margin:0;display:flex;flex-direction:column;gap:.5rem;color:rgb(255 255 255/.65);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+
+/* ===== FOOTER ===== */
+.footer{background:var(--foreground);color:var(--background);padding:4rem 0 2rem;margin-top:5rem}
+.foot-top{display:grid;grid-template-columns:2fr repeat(3,auto);gap:3rem;padding-bottom:2.5rem;border-bottom:1px solid color-mix(in srgb,var(--background) 15%,transparent)}
+.foot-top p{opacity:.6;font-size:.9rem;margin-top:1rem;max-width:22rem}
+.foot-col h4{margin:0 0 .9rem;font-weight:400;font-size:.8rem;opacity:.55}
+.foot-col a,.foot-col span{display:block;margin-bottom:.6rem;font-size:.95rem;transition:opacity .3s}
+.foot-col a:hover{opacity:.6}
+.foot-bot{display:flex;justify-content:space-between;gap:1rem;padding-top:1.5rem;font-size:.85rem;opacity:.6}
+
+/* ===== Responsive ===== */
+@media (max-width:1023px){.steps{grid-template-columns:repeat(3,1fr)}.metrics{grid-template-columns:1fr 1fr}}
+@media (max-width:767px){
+  .nav{padding-top:1rem}
+  .nav-cta{padding:0 1.1rem}
+  .hero-inner{padding-bottom:2.5rem}
+  .hero-copy{max-width:100%}.mcard{display:none}.hero p{max-width:100%}
+  .hero-scan{right:50%;translate:50% -62%;width:120vw;opacity:.6}
+  .about,.cta,.faq,.metrics{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .scard{grid-template-columns:1fr;grid-template-rows:auto 1fr;top:10vh;height:auto;min-height:80vh;padding:1rem}
+  .scard-txt{padding:0;gap:1rem}
+  .h2,.lead{max-width:100%}
+  .foot-top{grid-template-columns:1fr 1fr}
+  .faq,.cta .card,.about .card,.results{padding:1.5rem}
+  .results table{font-size:.85rem}
+}
+@media (max-width:479px){
+  .nav-cta-long{display:none}            /* « STUDIO » seul sur petit téléphone */
+  .nav-cta{height:2.5rem;padding:0 1rem}
+  .burger{width:2.5rem;height:2.5rem}
+  .hero .btns{flex-direction:column;align-items:stretch;width:100%}
+  .hero .btns .btn{width:100%}
+}
+@media (min-width:1600px){
+  .hero-copy{max-width:55%}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav">
+  <div class="container">
+    <a class="logo" href="#"><span class="logo-mark"></span>BrainSynth</a>
+    <div class="nav-r"><a class="btn btn-light nav-cta" href="/studio" aria-label="Ouvrir le studio"><span class="nav-cta-long">Ouvrir le </span>studio</a><button class="burger" aria-label="Ouvrir le menu"><i></i></button></div>
+  </div>
+</header>
+<nav class="overlay" aria-label="Menu">
+  <button class="burger close" aria-label="Fermer">✕</button>
+  <a href="#question">Problématique</a><a href="#modeles">Modèles</a><a href="#pipeline">Pipeline</a><a href="#evaluation">Évaluation</a><a href="#faq">FAQ</a><a href="/studio">Studio</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-scan" id="heroScan">
+    <span class="scan-label l">T1</span><span class="scan-label r">T2</span>
+    <canvas id="heroCanvas" width="480" height="480" aria-hidden="true"></canvas>
+  </div>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <div class="container hero-row">
+      <div class="hero-copy">
+        <span class="live appear"><span class="dot"></span>Projet de recherche · Deep Learning</span>
+        <h1 class="words">Générer une IRM T2 à partir d'une T1.</h1>
+        <p class="appear">BrainSynth compare U-Net, Pix2Pix et CycleGAN pour traduire des IRM cérébrales d'une modalité à l'autre, en mesurant si l'anatomie est réellement préservée.</p>
+        <div class="btns appear"><a class="btn btn-light" href="/studio">Essayer le studio</a><a class="btn btn-glass" href="#modeles">Les modèles</a></div>
+      </div>
+      <div class="card glass mcard appear" aria-live="polite">
+        <div class="mcard-top"><span>Modèles comparés</span><span class="mcard-dots" id="mcDots"><i></i><i></i><i></i></span></div>
+        <div class="mcard-body" id="mcBody"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUESTION -->
+<section class="container" id="question">
+  <div class="about appear">
+    <div class="card">
+      <span class="q-ico">?</span>
+      <span class="tag">Problématique</span>
+      <blockquote class="words">Quand un examen ne dispose pas de toutes les modalités, peut-on générer l'une à partir de l'autre — sans inventer ni effacer l'anatomie du cerveau ?</blockquote>
+      <cite>Question de recherche<span>•</span>Traduction T1 → T2, dataset IXI</cite>
+    </div>
+    <div class="compare" id="compare" style="--x:50%" role="slider" aria-label="Comparer T1 et T2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+      <canvas id="cmpB" width="400" height="400"></canvas>
+      <canvas id="cmpA" class="top" width="400" height="400"></canvas>
+      <span class="bar"></span><span class="knob">⇆</span>
+      <span class="lbl a">T1 · entrée</span><span class="lbl b">T2 · cible</span>
+    </div>
+  </div>
+</section>
+
+<!-- MODÈLES -->
+<section class="section" id="modeles">
+  <div class="container">
+    <div class="head"><span class="tag appear">Trois modèles</span><h2 class="h2 words">Une comparaison, pas une démonstration</h2><p class="lead appear">Une baseline sans discriminateur, un GAN apparié, un GAN non apparié — évalués sur les mêmes sujets jamais vus.</p></div>
+    <div class="stack" id="stack"></div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section class="section" id="pipeline">
+  <div class="container">
+    <div class="head"><span class="tag appear">Pipeline</span><h2 class="h2 words">Du scanner brut au résultat mesuré</h2><p class="lead appear">Chaque étape est documentée et reproductible à partir d'un fichier de configuration et d'une graine fixe.</p></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<!-- ÉVALUATION -->
+<section class="section" id="evaluation">
+  <div class="container">
+    <div class="head"><span class="tag appear">Évaluation</span><h2 class="h2 words">Prouver, pas seulement montrer</h2><p class="lead appear">Des métriques calculées dans le masque du cerveau, sur des sujets séparés avant l'extraction des coupes.</p></div>
+    <div class="metrics" id="metrics"></div>
+    <div class="card results appear" id="results"></div>
+  </div>
+</section>
+
+<!-- ÉTHIQUE -->
+<section class="section">
+  <div class="container">
+    <div class="card proof appear">
+      <span class="tag">Limites</span>
+      <h2 class="words">Une image générée ne remplace jamais une acquisition IRM réelle.</h2>
+      <p>Un générateur peut inventer ou supprimer des structures. BrainSynth montre ses meilleurs cas, mais aussi ses échecs, et les analyse.</p>
+      <div class="thumbs" id="thumbs"></div>
+      <a class="btn btn-primary" href="#faq">Lire les limites</a>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="container">
+    <div class="head"><span class="tag appear">FAQ</span><h2 class="h2 words">Questions fréquentes</h2><p class="lead appear">Ce que le projet fait, et ce qu'il ne prétend pas faire.</p></div>
+    <div class="card faq appear"><div class="faq-col" id="faqA"></div><div class="faq-col" id="faqB"></div></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" id="studio">
+  <div class="container cta">
+    <div class="card appear">
+      <div class="head"><span class="tag">Studio</span><h2 class="h2 words">Traduisez une coupe en quelques secondes</h2><p class="lead">Une interface conversationnelle pour tester les modèles entraînés.</p></div>
+      <ol><li>Déposez une coupe T1 (NIfTI, NPY, PNG)</li><li>Choisissez un modèle, ou comparez les trois</li><li>Ajoutez la T2 réelle pour obtenir PSNR, SSIM, MAE et la carte d'erreur</li></ol>
+      <a class="btn btn-primary" href="/studio" style="align-self:flex-start;margin-top:.5rem">Ouvrir le studio</a>
+    </div>
+    <div class="vis appear" id="ctaVis"></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="foot-top">
+      <div><a class="logo" href="#"><span class="logo-mark"></span>BrainSynth</a><p>Medical Image Synthesis Using GANs — étude comparative de Pix2Pix et CycleGAN pour la traduction d'IRM cérébrales.</p></div>
+      <div class="foot-col"><h4>Projet</h4><a href="#question">Problématique</a><a href="#modeles">Modèles</a><a href="#pipeline">Pipeline</a><a href="#evaluation">Évaluation</a></div>
+      <div class="foot-col"><h4>Outils</h4><a href="/studio">Studio</a><a href="/docs">API</a><a href="https://github.com/BOUBKERsup07/BrainSynth">GitHub</a></div>
+      <div class="foot-col"><h4>Données</h4><a href="https://brain-development.org/ixi-dataset/">Dataset IXI</a><span>Licence CC BY-SA 3.0</span><span>Usage académique</span></div>
+    </div>
+    <div class="foot-bot"><span>© 2026 BrainSynth · Projet Deep Learning</span><span>Visuels : fantômes IRM synthétiques, pas de données patient</span></div>
+  </div>
+</footer>
+
+<script src="/static/js/phantom.js"></script>
+<script src="/static/js/landing.js"></script>
+</body>
+</html>

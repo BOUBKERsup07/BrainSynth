@@ -1,0 +1,39 @@
+# CycleGAN (Zhu et al., 2017) T1 <-> T2, entraînement NON apparié
+# python -m src.training.train_cyclegan --config configs/cyclegan.yaml
+#
+# A = T1, B = T2. G_AB : T1 -> T2 (exporté pour le studio), G_BA : T2 -> T1.
+# Les T2 sont tirées au hasard dans tout le split train : l'appariement n'est jamais utilisé à l'entraînement.
+# La validation (choix de la meilleure époque) se fait sur les paires de val, comme pour U-Net et Pix2Pix,
+# afin que les trois modèles soient sélectionnés et comparés avec exactement les mêmes métriques.
+#
+# Budget : une itération coûte ~6 passes de générateur ResNet. 20 époques × 12 470 coupes = 250 000 images,
+# du même ordre que l'article (horse2zebra : 1 067 images × 200 époques). Batch 4 au lieu de 1 pour mieux
+# remplir le GPU ; InstanceNorm ne dépend pas de la taille du batch.
+name: cyclegan
+seed: 42
+data:
+  processed_dir: data/processed
+  image_size: 256
+  batch_size: 4
+  num_workers: 2
+  flip: true
+model:
+  type: cyclegan
+  generator: resnet_9blocks
+  discriminator: patchgan70
+  base_filters: 64
+  n_blocks: 9
+train:
+  epochs: 20
+  decay_epoch: 10
+  lr: 2.0e-4
+  betas: [0.5, 0.999]
+  gan_mode: lsgan
+  lambda_cycle: 10.0
+  lambda_identity: 0.5     # × lambda_cycle, comme dans l'article
+  pool_size: 50            # historique d'images générées montré aux discriminateurs (Shrivastava et al., 2017)
+  amp: true
+  log_every: 500           # ligne de progression toutes les N itérations (une époque dure plusieurs minutes)
+val:
+  max_slices: 600
+output_dir: experiments/results/cyclegan

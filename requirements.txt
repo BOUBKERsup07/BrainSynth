@@ -1,0 +1,21 @@
+# Deep learning (sur Kaggle, torch est déjà installé avec CUDA)
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+# IRM et images
+nibabel>=5.2
+SimpleITK>=2.3
+scikit-image>=0.22
+opencv-python-headless>=4.9
+pillow>=10.0
+# Expériences
+matplotlib>=3.8
+pyyaml>=6.0
+tqdm>=4.66
+tensorboard>=2.15
+# Interface web (remplace Streamlit)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+# Tests
+pytest>=8.0

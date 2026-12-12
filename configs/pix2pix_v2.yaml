@@ -1,0 +1,34 @@
+# Pix2Pix v2 T1 -> T2 : même modèle que configs/pix2pix.yaml, discriminateur affaibli.
+# v1 : D dominait (D_real 0,95 / D_fake 0,05), L1 de G bloquée à 0,057, effondrement à l'époque 82.
+# Trois changements, tout le reste identique (comparaison directe avec v1) :
+#   gan_mode lsgan      perte des moindres carrés (Mao et al., 2017), gradients moins saturés que la BCE
+#   lr_d_factor 0.5     D apprend deux fois moins vite que G
+#   real_label 0.9      label smoothing unilatéral (Salimans et al., 2016) : D moins sûr de lui
+# python -m src.training.train_paired --config configs/pix2pix_v2.yaml
+name: pix2pix_v2
+seed: 42
+data:
+  processed_dir: data/processed
+  image_size: 256
+  batch_size: 8
+  num_workers: 2
+  flip: true
+model:
+  type: pix2pix
+  generator: unet256
+  discriminator: patchgan70
+  base_filters: 64
+  dropout: 0.5
+train:
+  epochs: 100
+  decay_epoch: 50
+  lr: 2.0e-4
+  betas: [0.5, 0.999]
+  lambda_l1: 100.0
+  gan_mode: lsgan
+  lr_d_factor: 0.5
+  real_label: 0.9
+  amp: true
+val:
+  max_slices: 600
+output_dir: experiments/results/pix2pix_v2
